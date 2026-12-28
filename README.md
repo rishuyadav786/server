@@ -73,7 +73,7 @@ rishubot backend listening on http://localhost:3000
 
 ## Wiring up the frontend
 
-This repo's `src/environments/environment.development.ts` is already set to:
+In the Angular frontend's `src/environments/environment.development.ts`, set:
 
 ```ts
 export const environment = {
@@ -101,6 +101,10 @@ Configure `ANTHROPIC_API_KEY` as a runtime secret and `CORS_ORIGIN` as the
 Angular frontend's exact origin in the Amplify environment settings. The
 compute entrypoint listens on `process.env.PORT` or port `3000`. The build
 does not include `.env` or any other local secrets.
+
+After deployment, use the backend app's HTTPS URL as the Angular production
+`apiBaseUrl`, with `/api` appended, and set `useMockApi: false`. Redeploy the
+Angular app separately.
 
 Amplify Hosting Compute only provides writable ephemeral storage at `/tmp`.
 The compute entrypoint uses it for the JSON store and uploaded files so API
