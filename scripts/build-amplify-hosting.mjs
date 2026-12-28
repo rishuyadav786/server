@@ -25,6 +25,7 @@ await cp(packageJsonPath, path.join(computeDir, 'package.json'));
 await writeFile(
   path.join(computeDir, 'server.js'),
   [
+    "process.env.PORT = '3000';",
     "process.env.DATA_DIR ||= '/tmp/rishubot-data';",
     "process.env.UPLOADS_DIR ||= '/tmp/rishubot-uploads';",
     "await import('./src/index.js');",

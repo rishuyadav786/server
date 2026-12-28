@@ -148,12 +148,6 @@ JSON store and uploaded files. That data is not durable across compute
 instances or deployments; use a managed database and object storage before
 relying on it for production data.
 
-Amplify Hosting Compute only provides writable ephemeral storage at `/tmp`.
-The compute entrypoint uses it for the JSON store and uploaded files so API
-requests do not write into the read-only deployment bundle. That data is not
-durable across compute instances or deployments; use a managed database and
-object storage before relying on it for production data.
-
 ## Deploying the API on AWS ECS Express Mode
 
 As an alternative to Amplify Hosting Compute, deploy this server as a separate
