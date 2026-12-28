@@ -12,13 +12,31 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
+const allowedOrigins = new Set([
+  'https://rishubot.amplify.app',
+  'http://localhost:4200',
+  ...(process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+]);
+
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') ?? true }));
+  app.use(
+    cors({
+      origin(origin, callback) {
+        callback(null, origin && allowedOrigins.has(origin) ? origin : false);
+      },
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }),
+  );
   app.use(express.json({ limit: '2mb' }));
   app.use('/uploads', express.static(uploadsDir));
 
+  app.get('/', (_req, res) => res.json({ ok: true, service: 'rishubot-server' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/conversations', conversationsRouter);
   app.use('/api/chat', chatRouter);

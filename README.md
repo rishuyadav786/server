@@ -92,19 +92,61 @@ If you run the backend on a different port, update `PORT` in `server/.env`
 
 ## Deploying the API with Amplify Hosting Compute
 
-`npm run build` creates a self-contained `.amplify-hosting` bundle with an
-Express compute resource and a catch-all route. In a monorepo, set the
-Amplify app root to `server` so this app's `amplify.jsonc` and `package.json`
-are used; the Angular frontend remains a separate app/build.
+This Git repository contains the backend at its root. For this repository,
+set the backend Amplify app's **Root directory** to `.` (or leave it blank).
+If you move this folder into a monorepo as `server/`, use `server` as the app
+root and configure the monorepo build spec at the repository root as described
+below.
 
-Configure `ANTHROPIC_API_KEY` as a runtime secret and `CORS_ORIGIN` as the
-Angular frontend's exact origin in the Amplify environment settings. The
-compute entrypoint listens on `process.env.PORT` or port `3000`. The build
-does not include `.env` or any other local secrets.
+The checked-in `amplify.yml` runs `npm ci` and `npm run build`, then publishes
+`.amplify-hosting` as the deployment artifact. The build creates the required
+`static/`, `compute/default/`, and `deploy-manifest.json` structure. The
+manifest routes all requests to the Express compute resource, whose entry
+point is `compute/default/server.js`; its runtime is Node.js 22 and it listens
+on port 3000. No static-site fallback is configured.
 
-After deployment, use the backend app's HTTPS URL as the Angular production
-`apiBaseUrl`, with `/api` appended, and set `useMockApi: false`. Redeploy the
-Angular app separately.
+In the backend Amplify app, set the build spec to use `amplify.yml`. Configure
+`ANTHROPIC_API_KEY` as a runtime secret. CORS always allows
+`https://rishubot.amplify.app` and `http://localhost:4200`; `CORS_ORIGIN` may
+add other exact origins as a comma-separated list. Do not set it to `*`.
+The build does not include `.env` or any other local secrets.
+
+For a monorepo whose backend is in `server/`, put this equivalent build spec
+in the **repository root** `amplify.yml` (not inside `server/`) and set the
+backend app's **Root directory** and `AMPLIFY_MONOREPO_APP_ROOT` to `server`:
+
+```yaml
+version: 1
+applications:
+  - appRoot: server
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - npm ci --prefix server
+        build:
+          commands:
+            - npm run build --prefix server
+      artifacts:
+        baseDirectory: server/.amplify-hosting
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - server/node_modules/**/*
+```
+
+After deployment, set the Angular production API base URL to
+`https://server-ksigat.amplify.app/api` and `useMockApi: false`, then rebuild
+and redeploy the Angular app separately. The Angular source is not part of
+this repository, so its environment files are not changed here.
+
+Check `GET /` and `GET /api/health` after deployment. Amplify Hosting Compute
+only provides writable ephemeral storage at `/tmp`; this app uses it for the
+JSON store and uploaded files. That data is not durable across compute
+instances or deployments; use a managed database and object storage before
+relying on it for production data.
 
 Amplify Hosting Compute only provides writable ephemeral storage at `/tmp`.
 The compute entrypoint uses it for the JSON store and uploaded files so API
