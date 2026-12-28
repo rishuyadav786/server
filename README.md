@@ -68,7 +68,7 @@ npm start
 You should see:
 
 ```
-rishubot backend listening on http://localhost:8000
+rishubot backend listening on http://localhost:3000
 ```
 
 ## Wiring up the frontend
@@ -79,21 +79,39 @@ This repo's `src/environments/environment.development.ts` is already set to:
 export const environment = {
   production: false,
   useMockApi: false,
-  apiBaseUrl: 'http://localhost:8000/api',
+  apiBaseUrl: 'http://localhost:3000/api',
 };
 ```
 
-So as long as this server is running on port 8000, `ng serve` will talk to it
+So as long as this server is running on port 3000, `ng serve` will talk to it
 for real instead of the built-in mock AI engine. To go back to the
 zero-backend mock mode, flip `useMockApi` back to `true`.
 
 If you run the backend on a different port, update `PORT` in `server/.env`
 *and* `apiBaseUrl` in `environment.development.ts` to match.
 
+## Deploying the API with Amplify Hosting Compute
+
+`npm run build` creates a self-contained `.amplify-hosting` bundle with an
+Express compute resource and a catch-all route. In a monorepo, set the
+Amplify app root to `server` so this app's `amplify.jsonc` and `package.json`
+are used; the Angular frontend remains a separate app/build.
+
+Configure `ANTHROPIC_API_KEY` as a runtime secret and `CORS_ORIGIN` as the
+Angular frontend's exact origin in the Amplify environment settings. The
+compute entrypoint listens on `process.env.PORT` or port `3000`. The build
+does not include `.env` or any other local secrets.
+
+Amplify Hosting Compute only provides writable ephemeral storage at `/tmp`.
+The compute entrypoint uses it for the JSON store and uploaded files so API
+requests do not write into the read-only deployment bundle. That data is not
+durable across compute instances or deployments; use a managed database and
+object storage before relying on it for production data.
+
 ## Deploying the API on AWS ECS Express Mode
 
-The Amplify app serves the Angular frontend only. To make production chat use
-Claude, deploy this server as a separate ECS Express Mode service:
+As an alternative to Amplify Hosting Compute, deploy this server as a separate
+ECS Express Mode service:
 
 1. Build and push the image from the `server/` directory to Amazon ECR.
 2. Create an ECS Express Mode service from that image, listening on port `8080`.

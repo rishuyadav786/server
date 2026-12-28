@@ -9,7 +9,7 @@ import modelsRouter from './routes/models.js';
 import uploadsRouter from './routes/uploads.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir = path.join(__dirname, '..', 'uploads');
+const uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 export function createApp() {
